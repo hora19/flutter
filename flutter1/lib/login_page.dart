@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'register_page.dart';
+import 'forgot_password_page.dart';
 import 'home_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -10,47 +12,54 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage>
     with SingleTickerProviderStateMixin {
-  final TextEditingController inputController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   bool showPassword = false;
   bool isLoading = false;
 
-  // Animation for glowing button
-  late AnimationController _glowController;
-  late Animation<double> _glowAnimation;
+  late AnimationController glowController;
+  late Animation<double> glowAnimation;
 
   @override
   void initState() {
     super.initState();
-    _glowController =
+
+    glowController =
         AnimationController(vsync: this, duration: const Duration(seconds: 2))
           ..repeat(reverse: true);
-    _glowAnimation = Tween<double>(begin: 0.0, end: 10.0).animate(
-      CurvedAnimation(parent: _glowController, curve: Curves.easeInOut),
-    );
+
+    glowAnimation =
+        Tween<double>(begin: 0.0, end: 12.0).animate(CurvedAnimation(
+      parent: glowController,
+      curve: Curves.easeInOut,
+    ));
+  }
+
+  @override
+  void dispose() {
+    glowController.dispose();
+    super.dispose();
   }
 
   void login() async {
-    if (inputController.text.isEmpty || passwordController.text.isEmpty) {
+    if (emailController.text.isEmpty || passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text("Fill all fields")));
       return;
     }
 
     setState(() => isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 500));
     setState(() => isLoading = false);
+
+    String currentPlayerId = emailController.text;
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const HomePage()),
+      MaterialPageRoute(
+        builder: (context) => HomePage(currentPlayerId: currentPlayerId),
+      ),
     );
-  }
-
-  @override
-  void dispose() {
-    _glowController.dispose();
-    super.dispose();
   }
 
   @override
@@ -60,7 +69,7 @@ class _LoginPageState extends State<LoginPage>
         padding: const EdgeInsets.all(28),
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFFF6A00), Color(0xFFFFC837)], // bright orange-yellow
+            colors: [Color(0xFF1E3C72), Color(0xFF2A5298)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -68,71 +77,128 @@ class _LoginPageState extends State<LoginPage>
         child: Center(
           child: SingleChildScrollView(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Text(
-                  "Login",
+                  "Welcome Back",
                   style: TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 34,
                     color: Colors.white,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 30),
 
-                // Email/Phone
-                _buildTextField(inputController, "Email or Phone", false),
+                const SizedBox(height: 40),
+
+                // EMAIL FIELD
+                AnimatedTextField(
+                  controller: emailController,
+                  label: "Email or Phone",
+                  isPassword: false,
+                ),
+
                 const SizedBox(height: 16),
 
-                // Password
-                _buildTextField(passwordController, "Password", true),
-                const SizedBox(height: 24),
+                // PASSWORD FIELD
+                AnimatedTextField(
+                  controller: passwordController,
+                  label: "Password",
+                  isPassword: true,
+                  onTogglePassword: () {
+                    setState(() {
+                      showPassword = !showPassword;
+                    });
+                  },
+                  obscured: !showPassword,
+                ),
 
-                // Glowing Animated Login Button
+                const SizedBox(height: 10),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ForgotPasswordPage(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      "Forgot Password?",
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
                 AnimatedBuilder(
-                  animation: _glowAnimation,
+                  animation: glowAnimation,
                   builder: (context, child) {
                     return Container(
                       width: double.infinity,
-                      height: 50,
+                      height: 52,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.white.withOpacity(0.4),
-                            blurRadius: _glowAnimation.value,
-                            spreadRadius: _glowAnimation.value / 2,
+                            color: Colors.blueAccent.withOpacity(0.5),
+                            blurRadius: glowAnimation.value,
+                            spreadRadius: glowAnimation.value / 3,
                           ),
                         ],
                       ),
                       child: ElevatedButton(
                         onPressed: isLoading ? null : login,
-                        style: ButtonStyle(
-                          shape: MaterialStateProperty.all(RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12))),
-                          padding: MaterialStateProperty.all(const EdgeInsets.all(0)),
-                          backgroundColor: MaterialStateProperty.all(Colors.deepOrange),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueAccent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                         child: isLoading
-                            ? const SizedBox(
-                                height: 22,
-                                width: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
+                            ? const CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
                               )
                             : const Text(
                                 "Login",
                                 style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold),
+                                    fontSize: 18, color: Colors.white),
                               ),
                       ),
                     );
                   },
                 ),
+
+                const SizedBox(height: 30),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      "Don't have an account?",
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const RegisterPage(),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        "Register",
+                        style: TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                )
               ],
             ),
           ),
@@ -140,36 +206,98 @@ class _LoginPageState extends State<LoginPage>
       ),
     );
   }
+}
 
-  Widget _buildTextField(
-      TextEditingController controller, String hint, bool isPassword) {
-    return TextField(
-      controller: controller,
-      obscureText: isPassword && !showPassword,
-      style: const TextStyle(color: Colors.white),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: Colors.white70),
-        filled: true,
-        fillColor: Colors.orangeAccent.withOpacity(0.3),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.white, width: 2),
+// ----------------------------------------------------------------------
+// ⭐ CUSTOM ANIMATED TEXTFIELD (FLOATING LABEL + BORDER COLOR + AUTO CAPS)
+// ----------------------------------------------------------------------
+
+class AnimatedTextField extends StatefulWidget {
+  final TextEditingController controller;
+  final String label;
+  final bool isPassword;
+  final bool obscured;
+  final VoidCallback? onTogglePassword;
+
+  const AnimatedTextField({
+    super.key,
+    required this.controller,
+    required this.label,
+    required this.isPassword,
+    this.obscured = false,
+    this.onTogglePassword,
+  });
+
+  @override
+  State<AnimatedTextField> createState() => _AnimatedTextFieldState();
+}
+
+class _AnimatedTextFieldState extends State<AnimatedTextField> {
+  bool focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusScope(
+      child: Focus(
+        onFocusChange: (focus) {
+          setState(() => focused = focus);
+        },
+        child: TextField(
+          controller: widget.controller,
+          obscureText: widget.isPassword ? widget.obscured : false,
+
+          // ⭐ First letter capital
+          textCapitalization: TextCapitalization.sentences,
+
+          style: const TextStyle(color: Colors.white),
+
+          decoration: InputDecoration(
+            labelText: widget.label,
+            labelStyle: TextStyle(
+              color: focused ? Colors.white : Colors.white70,
+              fontSize: focused ? 18 : 16,
+            ),
+            floatingLabelStyle: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+            ),
+
+            filled: true,
+            fillColor: Colors.white.withOpacity(0.15),
+
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: focused ? Colors.white : Colors.transparent,
+                width: 2,
+              ),
+            ),
+
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide:
+                  BorderSide(color: Colors.white.withOpacity(0.3), width: 1),
+            ),
+
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: Colors.white, width: 2),
+            ),
+
+            suffixIcon: widget.isPassword
+                ? IconButton(
+                    icon: Icon(
+                      widget.obscured ? Icons.visibility : Icons.visibility_off,
+                      color: Colors.white70,
+                    ),
+                    onPressed: widget.onTogglePassword,
+                  )
+                : null,
+          ),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white54),
-        ),
-        suffixIcon: isPassword
-            ? IconButton(
-                icon: Icon(
-                    showPassword ? Icons.visibility_off : Icons.visibility,
-                    color: Colors.white70),
-                onPressed: () => setState(() => showPassword = !showPassword),
-              )
-            : null,
       ),
     );
   }

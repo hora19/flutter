@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'match_data.dart';
+import 'upload_result_page.dart';
+
 class PendingRoomPage extends StatefulWidget {
   final VoidCallback onUpdate;
   const PendingRoomPage({super.key, required this.onUpdate});
@@ -110,20 +112,16 @@ class _PendingRoomPageState extends State<PendingRoomPage>
                 Text("🏆 Potential Winning: ${match.potentialWinning}"),
                 const SizedBox(height: 10),
 
-                // ONLY ONE PLACE WILL USE JOIN BUTTON (HOME PAGE)
-                // NO JOIN BUTTON HERE IN PENDING
-
                 const Divider(),
 
-                // When player has joined → turn green and show editable boxes
                 if (match.isJoined)
                   match.isLocked
                       ? _lockedRoomInfo(match)
                       : _editableRoomInfo(match)
                 else
-                  Text(
+                  const Text(
                     "Waiting for player to join...",
-                    style: const TextStyle(fontSize: 15),
+                    style: TextStyle(fontSize: 15),
                   ),
               ],
             ),
@@ -186,25 +184,109 @@ class _PendingRoomPageState extends State<PendingRoomPage>
     );
   }
 
-  // After pressing DONE → show locked info
+  // Locked Room → Win/Lose + Upload + Menu
   Widget _lockedRoomInfo(MatchData match) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // Top row: Room ID / Password + Menu
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              "Room ID: ${match.roomId}",
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Room ID: ${match.roomId}",
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  "Password: ${match.roomPassword}",
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ],
             ),
-            Text(
-              "Password: ${match.roomPassword}",
-              style: const TextStyle(fontSize: 16),
+            PopupMenuButton(
+              icon: const Icon(Icons.more_vert),
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: "report",
+                  child: Text("Report"),
+                ),
+              ],
+              onSelected: (value) {
+                if (value == "report") {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Reported")),
+                  );
+                }
+              },
             ),
           ],
         ),
-        const Icon(Icons.check_circle, color: Colors.green, size: 30),
+        const SizedBox(height: 10),
+
+        // Win / Lose buttons
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                onPressed: () {
+                  setState(() {
+                    match.wins += 1;
+                  });
+                },
+                child: const Text("Win"),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                onPressed: () {
+                  setState(() {
+                    match.losses += 1;
+                  });
+                },
+                child: const Text("Lose"),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Upload Button Box (hide if already uploaded)
+        if (!match.hasUploaded)
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.upload_file),
+                label: const Text("Upload Result"),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => UploadResultPage(
+                        match: match,
+                        onUploadComplete: () {
+                          setState(() {}); // refresh to hide button
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
       ],
     );
   }

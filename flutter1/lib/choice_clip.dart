@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'match_data.dart';
 
 class ChoiceClip extends StatefulWidget {
-  const ChoiceClip({super.key});
+  final void Function(MatchData)? onMatchCreated;
+
+  const ChoiceClip({super.key, this.onMatchCreated});
 
   @override
   State<ChoiceClip> createState() => _ChoiceClipState();
@@ -40,19 +42,13 @@ class _ChoiceClipState extends State<ChoiceClip> {
 
   int get potentialWinning {
     if (entryFeeController.text.isEmpty) return 0;
-
     int fee = int.tryParse(entryFeeController.text) ?? 0;
     if (fee < 10) return 0;
-
-    int players = 2; // number of players
-    double commissionPercent = 10; // 10% commission
-
+    int players = 2;
+    double commissionPercent = 10;
     int totalPool = fee * players;
     int commission = ((totalPool * commissionPercent) / 100).round();
-
-    int finalWinning = totalPool - commission;
-
-    return finalWinning; // winner gets total pool minus commission
+    return totalPool - commission;
   }
 
   Future<void> pickDate() async {
@@ -95,7 +91,7 @@ class _ChoiceClipState extends State<ChoiceClip> {
                     child: Padding(
                       padding: EdgeInsets.only(top: 20),
                       child: Text(
-                        'Create Room Match',
+                        'Create Challenge Room',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
@@ -105,8 +101,6 @@ class _ChoiceClipState extends State<ChoiceClip> {
                     ),
                   ),
                   const SizedBox(height: 15),
-
-                  // Team selection
                   const Text('Team:', style: TextStyle(fontSize: 16)),
                   const SizedBox(height: 8),
                   Row(
@@ -124,8 +118,6 @@ class _ChoiceClipState extends State<ChoiceClip> {
                     }).toList(),
                   ),
                   const SizedBox(height: 20),
-
-                  // Game Time
                   const Text('Game Time:', style: TextStyle(fontSize: 16)),
                   const SizedBox(height: 8),
                   Row(
@@ -133,29 +125,23 @@ class _ChoiceClipState extends State<ChoiceClip> {
                       Expanded(
                         child: TextButton(
                           onPressed: pickDate,
-                          child: Text(
-                            selectedDate != null
-                                ? 'Date: ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}'
-                                : 'Select Date',
-                          ),
+                          child: Text(selectedDate != null
+                              ? 'Date: ${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}'
+                              : 'Select Date'),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: TextButton(
                           onPressed: pickTime,
-                          child: Text(
-                            selectedTime != null
-                                ? 'Time: ${selectedTime!.format(context)}'
-                                : 'Select Time',
-                          ),
+                          child: Text(selectedTime != null
+                              ? 'Time: ${selectedTime!.format(context)}'
+                              : 'Select Time'),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 20),
-
-                  // Game Setting Options
                   const Text('Game Setting:', style: TextStyle(fontSize: 16)),
                   const SizedBox(height: 8),
                   Column(
@@ -178,8 +164,6 @@ class _ChoiceClipState extends State<ChoiceClip> {
                     ],
                   ),
                   const SizedBox(height: 20),
-
-                  // Rounds selection
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: ['9', '13', '15'].map((round) {
@@ -195,8 +179,6 @@ class _ChoiceClipState extends State<ChoiceClip> {
                     }).toList(),
                   ),
                   const SizedBox(height: 20),
-
-                  // Entry Fee & Potential Winning
                   TextField(
                     controller: entryFeeController,
                     decoration: const InputDecoration(
@@ -210,8 +192,6 @@ class _ChoiceClipState extends State<ChoiceClip> {
                   const SizedBox(height: 8),
                   Text('Potential Winning: Rs $potentialWinning'),
                   const SizedBox(height: 20),
-
-                  // In Game Name
                   TextField(
                     controller: ingameNameController,
                     decoration: const InputDecoration(
@@ -220,8 +200,6 @@ class _ChoiceClipState extends State<ChoiceClip> {
                     ),
                   ),
                   const SizedBox(height: 20),
-
-                  // Collapsible Rules with scroll
                   ExpansionTile(
                     title: const Text(
                       'Rules for Clash Squad Matches',
@@ -246,23 +224,18 @@ class _ChoiceClipState extends State<ChoiceClip> {
                               Text(
                                 "2️⃣ Loadouts are compulsory in every match. Room maker must change only those settings mentioned. No hackers allowed.",
                               ),
-                              SizedBox(height: 5),
                               Text(
                                 "3️⃣ TREATMENT GUNS, vest Iv4, helmet Iv4 are not allowed. Chips of any guns not allowed.",
                               ),
-                              SizedBox(height: 5),
                               Text(
                                 "4️⃣ Room Id And Password Should Be Shared By Room Maker Before 5 Minutes Of Match Time.",
                               ),
-                              // ... keep the rest of rules exactly as before
                             ],
                           ),
                         ),
                       ),
                     ],
                   ),
-
-                  // Tick below rules
                   Row(
                     children: [
                       Checkbox(
@@ -281,10 +254,7 @@ class _ChoiceClipState extends State<ChoiceClip> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 20),
-
-                  // Submit button
                   Center(
                     child: ElevatedButton(
                       onPressed: canSubmit
@@ -299,10 +269,11 @@ class _ChoiceClipState extends State<ChoiceClip> {
                                 rounds: int.tryParse(selectedRounds) ?? 1,
                                 entryFee: int.tryParse(entryFeeController.text) ?? 0,
                                 potentialWinning: potentialWinning,
+                                isChallenge: true, // mark as challenge
                               );
 
-                              createdMatches.add(newMatch);
-                              pendingMatches.add(newMatch);
+                              // Call HomePage callback to handle adding
+                              widget.onMatchCreated?.call(newMatch);
 
                               Navigator.pop(context);
                             }
@@ -329,11 +300,7 @@ class _ChoiceClipState extends State<ChoiceClip> {
     );
   }
 
-  Widget buildYesNoRow(
-    String label,
-    Function(String) onSelect,
-    String currentValue,
-  ) {
+  Widget buildYesNoRow(String label, Function(String) onSelect, String currentValue) {
     return Row(
       children: [
         Expanded(child: Text(label)),

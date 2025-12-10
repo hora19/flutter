@@ -1,4 +1,3 @@
-// home_page.dart
 import 'package:flutter/material.dart';
 import 'match_data.dart';
 import 'choice_clip.dart';
@@ -7,10 +6,12 @@ import 'press_join_match.dart';
 import 'animated_gradient_card.dart';
 import 'points_add.dart';
 import 'custom_drawer.dart';
-import 'top_players_page.dart'; // import the new top players page
+import 'top_players_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final String currentPlayerId;
+
+  const HomePage({super.key, required this.currentPlayerId});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -39,13 +40,8 @@ class _HomePageState extends State<HomePage> {
 
     if (result == true) {
       setState(() {
-        // Mark the room as joined
         match.isJoined = true;
-
-        // Remove from HomePage createdMatches
-        createdMatches.remove(match);
-
-        // Add to pendingMatches
+        createdMatches.removeWhere((m) => m == match);
         if (!pendingMatches.contains(match)) pendingMatches.add(match);
       });
     }
@@ -78,7 +74,7 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      drawer: const CustomDrawer(),
+      drawer: CustomDrawer(currentPlayerId: widget.currentPlayerId),
       body: Column(
         children: [
           const SizedBox(height: 10),
@@ -106,8 +102,20 @@ class _HomePageState extends State<HomePage> {
                     showModalBottomSheet(
                       context: context,
                       isScrollControlled: true,
-                      builder: (_) => const ChoiceClip(),
-                    ).then((_) => setState(() {}));
+                      builder: (_) => ChoiceClip(
+                        onMatchCreated: (MatchData newMatch) {
+                          setState(() {
+                            // Always add to createdMatches to show in Home Page
+                            createdMatches.add(newMatch);
+
+                            // Add to pendingMatches if needed
+                            if (!pendingMatches.contains(newMatch)) {
+                              pendingMatches.add(newMatch);
+                            }
+                          });
+                        },
+                      ),
+                    );
                   },
                 ),
                 buildTopButton(
@@ -117,7 +125,7 @@ class _HomePageState extends State<HomePage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const TopPlayersPage(),
+                        builder: (context) => const TopBestPlayerPage(),
                       ),
                     );
                   },
@@ -155,75 +163,58 @@ class _HomePageState extends State<HomePage> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                const Text("👥 ",
-                                    style: TextStyle(color: Colors.white)),
+                                const Text("👥 ", style: TextStyle(color: Colors.white)),
                                 AnimatedGradientText("Team: ${match.gameType}",
                                     gradient: actionGradient,
-                                    style: const TextStyle(
-                                        fontSize: 17, color: Colors.white)),
+                                    style: const TextStyle(fontSize: 17, color: Colors.white)),
                               ],
                             ),
                             Row(
                               children: [
-                                const Text("⛑️ ",
-                                    style: TextStyle(color: Colors.white)),
-                                AnimatedGradientText(
-                                    "Headshot Only: ${match.HeadshotOnly}",
+                                const Text("⛑️ ", style: TextStyle(color: Colors.white)),
+                                AnimatedGradientText("Headshot Only: ${match.HeadshotOnly}",
                                     gradient: actionGradient,
-                                    style: const TextStyle(
-                                        fontSize: 17, color: Colors.white)),
+                                    style: const TextStyle(fontSize: 17, color: Colors.white)),
                               ],
                             ),
                             Row(
                               children: [
-                                const Text("📅 ",
-                                    style: TextStyle(color: Colors.white)),
+                                const Text("📅 ", style: TextStyle(color: Colors.white)),
                                 AnimatedGradientText("Date: ${match.date}",
                                     gradient: actionGradient,
-                                    style: const TextStyle(
-                                        fontSize: 17, color: Colors.white)),
+                                    style: const TextStyle(fontSize: 17, color: Colors.white)),
                               ],
                             ),
                             Row(
                               children: [
-                                const Text("⏰ ",
-                                    style: TextStyle(color: Colors.white)),
+                                const Text("⏰ ", style: TextStyle(color: Colors.white)),
                                 AnimatedGradientText("Time: ${match.time}",
                                     gradient: actionGradient,
-                                    style: const TextStyle(
-                                        fontSize: 17, color: Colors.white)),
+                                    style: const TextStyle(fontSize: 17, color: Colors.white)),
                               ],
                             ),
                             Row(
                               children: [
-                                const Text("🎯 ",
-                                    style: TextStyle(color: Colors.white)),
+                                const Text("🎯 ", style: TextStyle(color: Colors.white)),
                                 AnimatedGradientText("Rounds: ${match.rounds}",
                                     gradient: actionGradient,
-                                    style: const TextStyle(
-                                        fontSize: 17, color: Colors.white)),
+                                    style: const TextStyle(fontSize: 17, color: Colors.white)),
                               ],
                             ),
                             Row(
                               children: [
-                                const Text("💰 ",
-                                    style: TextStyle(color: Colors.white)),
-                                AnimatedGradientText(
-                                    "Entry Fee: ${match.entryFee}",
+                                const Text("💰 ", style: TextStyle(color: Colors.white)),
+                                AnimatedGradientText("Entry Fee: ${match.entryFee}",
                                     gradient: actionGradient,
-                                    style: const TextStyle(
-                                        fontSize: 17, color: Colors.white)),
+                                    style: const TextStyle(fontSize: 17, color: Colors.white)),
                               ],
                             ),
                             Row(
                               children: [
-                                const Text("🏆 ",
-                                    style: TextStyle(color: Colors.white)),
-                                AnimatedGradientText(
-                                    "Potential Winning: ${match.potentialWinning}",
+                                const Text("🏆 ", style: TextStyle(color: Colors.white)),
+                                AnimatedGradientText("Potential Winning: ${match.potentialWinning}",
                                     gradient: actionGradient,
-                                    style: const TextStyle(
-                                        fontSize: 17, color: Colors.white)),
+                                    style: const TextStyle(fontSize: 17, color: Colors.white)),
                               ],
                             ),
                             const SizedBox(height: 10),
@@ -233,8 +224,7 @@ class _HomePageState extends State<HomePage> {
                                 onPressed: () => onJoinMatch(match),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.green,
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 12),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
                                   shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10)),
                                 ),
@@ -272,8 +262,7 @@ class _HomePageState extends State<HomePage> {
             backgroundColor: color,
             elevation: 6,
             padding: const EdgeInsets.symmetric(vertical: 15),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           child: Text(
             text,

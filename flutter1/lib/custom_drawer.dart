@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter1/about_us_page.dart';
+import 'package:flutter1/challenges_you_page.dart';
 import 'package:flutter1/load_points_page.dart';
+import 'package:flutter1/login_page.dart';
 import 'package:flutter1/pending_room.dart';
 import 'package:flutter1/settings_page.dart';
-
+import 'package:flutter1/view_player_profile.dart'; // <-- added import
 
 class CustomDrawer extends StatelessWidget {
-  const CustomDrawer({super.key});
+  final String currentPlayerId;
+
+  const CustomDrawer({super.key, required this.currentPlayerId});
 
   @override
   Widget build(BuildContext context) {
     return Drawer(
       child: Container(
-        color: const Color(0xFF1B0F33), // dark purple theme
+        color: const Color(0xFF1B0F33),
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
@@ -31,7 +35,6 @@ class CustomDrawer extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  // Profile Circle (Default FB Style but Attractive)
                   CircleAvatar(
                     radius: 45,
                     backgroundColor: Colors.white.withOpacity(0.9),
@@ -42,14 +45,30 @@ class CustomDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    "Guest User",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
+
+                  // ---------------- Pressable Player Name ----------------
+                  InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ViewPlayerProfilePage(
+                            playerId: currentPlayerId,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      "Player Name",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
+
                   const SizedBox(height: 5),
                   Text(
                     "Welcome!",
@@ -61,11 +80,9 @@ class CustomDrawer extends StatelessWidget {
                 ],
               ),
             ),
-
             const SizedBox(height: 10),
 
             // ------------------ MENU ITEMS ------------------
-
             _buildMenuItem(
               icon: Icons.home,
               text: "Home",
@@ -76,40 +93,54 @@ class CustomDrawer extends StatelessWidget {
               icon: Icons.add,
               text: "Load Points",
               onTap: () {
-                Navigator.pop(context); // close drawer first
+                Navigator.pop(context);
                 Navigator.push(
                   context,
-                   MaterialPageRoute(
-                    builder: (context) => const LoadPointsPage(),
-               ),  
-             );
-                    },
-             ),
+                  MaterialPageRoute(
+                      builder: (context) => const LoadPointsPage()),
+                );
+              },
+            ),
 
             _buildMenuItem(
-  icon: Icons.history,
-  text: "Match History",
-  onTap: () {
-    Navigator.pop(context); // close drawer first
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PendingRoomPage(
-          onUpdate: () {}, // empty function since you only want to open page
-        ),
-      ),
-    );
-  },
-),
+              icon: Icons.history,
+              text: "Match History",
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PendingRoomPage(onUpdate: () {}),
+                  ),
+                );
+              },
+            ),
+
             _buildMenuItem(
               icon: Icons.info_outline,
               text: "About Us",
               onTap: () {
-                Navigator.pop(context); //This close drawer
+                Navigator.pop(context);
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) => const AboutUsPage(),
+                  ),
+                );
+              },
+            ),
+
+            _buildMenuItem(
+              icon: Icons.flash_on,
+              text: "Challenges",
+              color: Colors.deepPurpleAccent,
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        ChallengesYouPage(currentPlayerId: currentPlayerId),
                   ),
                 );
               },
@@ -122,23 +153,28 @@ class CustomDrawer extends StatelessWidget {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const SettingsPage()),
+                  MaterialPageRoute(
+                    builder: (context) => const SettingsPage(),
+                  ),
                 );
               },
             ),
 
             const SizedBox(height: 20),
-
             Divider(color: Colors.white.withOpacity(0.2)),
-
             const SizedBox(height: 10),
 
-            // Logout
             _buildMenuItem(
               icon: Icons.logout,
               text: "Logout",
               color: Colors.redAccent,
-              onTap: () {},
+              onTap: () {
+                Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => LoginPage()),
+      (route) => false,
+                );
+              },
             ),
           ],
         ),
@@ -146,7 +182,7 @@ class CustomDrawer extends StatelessWidget {
     );
   }
 
-  // ---------------- Reusable menu item widget ----------------
+  // ---------------- Reusable menu item ----------------
   Widget _buildMenuItem({
     required IconData icon,
     required String text,
